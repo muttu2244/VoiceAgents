@@ -1,0 +1,22 @@
+services:
+  recorder:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    # /dev/snd and shm_size matter for Chromium + audio capture
+    shm_size: "1gb"
+    environment:
+      - DISPLAY=:99
+      - SITE_URL=${SITE_URL:-}
+      - LOGIN_URL=${LOGIN_URL:-}
+      - SITE_USERNAME=${SITE_USERNAME:-}
+      - SITE_PASSWORD=${SITE_PASSWORD:-}
+      - OBS_PASSWORD=${OBS_PASSWORD:-}
+      - OBS_REQUIRED=${OBS_REQUIRED:-false}
+      - UPLOAD_BACKEND=${UPLOAD_BACKEND:-local}
+      - NOTIFY_WEBHOOK=${NOTIFY_WEBHOOK:-}
+      - MIN_DURATION_S=${MIN_DURATION_S:-5}
+      - BLACKDETECT_S=${BLACKDETECT_S:-0}
+    volumes:
+      - ../recordings:/app/recordings
+    command: ["--url", "${SITE_URL:-https://example.com}", "--login"]

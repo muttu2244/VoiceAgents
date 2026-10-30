@@ -1,0 +1,25 @@
+{
+  "name": "auto-record",
+  "sources": [
+    {
+      "id": "xshm_capture",
+      "name": "Display",
+      "settings": {
+        "capture_cursor": true,
+        "display": 0,
+        "grep_size_x": 1920,
+        "grep_size_y": 1080
+      },
+      "visible": true
+    },
+    {
+      "id": "pulse_output_capture",
+      "name": "Desktop Audio",
+      "settings": {
+        "device_id": "virtual_sink.monitor",
+        "restart_on_device_reconnect": false
+      },
+      "visible": true
+    }
+  ]
+}
