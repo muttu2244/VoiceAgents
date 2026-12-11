@@ -235,7 +235,7 @@ function guideReply(lower) {
   if (/(tool|function|weather|calculate|order)/.test(lower)) {
     return 'I carry demo tools for time, calculator, weather, and order lookup, plus a web lookup that answers factual questions from the live web. Toggle any of them off in the tools list and I stop calling them.'
   }
-  if (/(key|api|model|brain|llm|openai|sarvam|groq)/.test(lower)) {
+  if (/(key|api|model|brain|llm|openai|groq)/.test(lower)) {
     return 'Settings → Brain → API. Pick a provider chip or paste your own base URL and key — the key never leaves this browser, and the reply then comes from a real model.'
   }
   if (/(recap|repeat|what did i say|summary)/.test(lower)) {

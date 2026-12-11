@@ -62,8 +62,9 @@ export default function App() {
         <Home />
       )}
       <footer className="foot">
-        Demo catalogue modeled on Sarvam data (docs.sarvam.ai) — for an Indus-style UI. STT/TTS in the
-        playground use your browser's native voices; bring your own API key for real models.
+        Demo catalogue with sample models — for an Indus-style UI. Voice uses your browser's
+        speech engine by default; choose Deepgram in Settings to use a Deepgram key.
+        Bring your own API key for real models.
       </footer>
     </div>
   )

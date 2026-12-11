@@ -11,6 +11,13 @@ import { respondAgent } from '../agent/brain.js'
 
 const uid = () => Math.random().toString(36).slice(2, 9)
 
+/** The speech engine named in the settings. */
+function engineOf(voice) {
+  if (voice?.engine === 'deepgram') return 'deepgram'
+  if (voice?.engine === 'whisper') return 'whisper'
+  return 'browser'
+}
+
 /**
  * Drives one live voice session.
  * config comes from the playground panel and is read through a ref so the
@@ -51,6 +58,15 @@ export function useLiveSession(config) {
       m.id === id ? { ...m, meta: { ...m.meta, ...patch } } : m,
     )
     setMessages(messagesRef.current)
+  }, [])
+
+  // Deepgram bills speech-to-text by the second. The recognizer hands over the
+  // audio it sent since the last turn, and the user bubble shows that number.
+  const takeSttUsage = useCallback(() => {
+    const seconds = recRef.current?.takeAudioSeconds?.()
+    if (!seconds) return undefined
+    const label = engineOf(cfgRef.current.voice) === 'whisper' ? 'Groq' : 'Deepgram'
+    return { usage: { sttSeconds: seconds, sttLabel: label } }
   }, [])
 
   const runTurn = useCallback(
@@ -102,7 +118,7 @@ export function useLiveSession(config) {
         return
       }
       busyRef.current = true
-      addMsg({ id: uid(), role: 'user', text })
+      addMsg({ id: uid(), role: 'user', text, meta: takeSttUsage() })
       const t0 = performance.now()
       setStatus('thinking')
       let agentMsg = null
@@ -127,6 +143,8 @@ export function useLiveSession(config) {
         setStatus('speaking')
         startSpeakingGate()
         speech = await speakText(res.text, {
+          provider: cfg.voice?.engine === 'deepgram' ? 'deepgram' : 'browser',
+          model: cfg.voice?.dgModel,
           voiceURI: cfg.voice?.uri,
           lang: cfg.voice?.lang || 'en-US',
           rate: cfg.voice?.rate ?? 1,
@@ -137,6 +155,10 @@ export function useLiveSession(config) {
           firstAudioMs: speech.firstAudioMs,
           totalMs: Math.round(performance.now() - t0),
           interrupted: Boolean(speech.cancelled),
+          usage: {
+            tokens: res.meta?.usage || null,
+            ttsChars: Number(speech.chars) || 0,
+          },
         })
       } catch (err) {
         addMsg({
@@ -166,7 +188,7 @@ export function useLiveSession(config) {
         }
       }
     },
-    [addMsg, patchMsg],
+    [addMsg, patchMsg, takeSttUsage],
   )
 
   const startSpeakingGate = useCallback(() => {
@@ -187,14 +209,41 @@ export function useLiveSession(config) {
     cancelSpeech('barge-in (you spoke over the agent)')
   }, [])
 
-  const finalizeTurn = useCallback(() => {
+  // Deepgram finals can arrive a few hundred milliseconds after the VAD stops
+  // the turn, so the Deepgram path waits briefly for the text instead of
+  // dropping the utterance.
+  const finalizeTurn = useCallback(async (waitMs = 0) => {
     if (!sessionOnRef.current) return
-    const text = committedRef.current.trim()
-    if (!text) return
-    committedRef.current = ''
-    recRef.current?.reset()
-    setInterim('')
-    runTurn(text)
+    // Whisper sends the turn as a file, so its text arrives only after the
+    // request finishes. Wait for that before looking at the transcript.
+    if (recRef.current?.flush) {
+      try {
+        await recRef.current.flush()
+      } catch {
+        /* flush reports its own errors */
+      }
+    }
+    if (!sessionOnRef.current) return
+    const startedAt = performance.now()
+    const attempt = () => {
+      if (!sessionOnRef.current) return
+      const text = committedRef.current.trim()
+      if (!text && waitMs && performance.now() - startedAt < waitMs) {
+        setTimeout(attempt, 120)
+        return
+      }
+      if (!text) {
+        // Nothing was heard (silence, or the request failed). Keep recording so
+        // the next thing said is not lost, because the status will not change.
+        recRef.current?.setArmed?.(true)
+        return
+      }
+      committedRef.current = ''
+      recRef.current?.reset()
+      setInterim('')
+      runTurn(text)
+    }
+    attempt()
   }, [runTurn])
 
   const startSession = useCallback(async () => {
@@ -206,21 +255,28 @@ export function useLiveSession(config) {
     pendingRef.current = ''
     setInterim('')
 
-    if (!sttSupported()) {
+    const cfg = cfgRef.current
+    const engine = engineOf(cfg.voice)
+    if (!sttSupported(engine, cfg.voice?.groqKey)) {
       setError(
-        'This browser has no speech recognition (Speech API). Use Chrome/Edge, or type in the composer instead.',
+        engine === 'deepgram'
+          ? 'Deepgram is selected but no key was found. Add VITE_DEEPGRAM_API_KEY to .env and restart the dev server.'
+          : engine === 'whisper'
+            ? 'Groq Whisper is selected but no key was found. Add VITE_GROQ_API_KEY to .env or paste a Groq key in Settings.'
+            : 'This browser has no speech recognition (Speech API). Use Chrome/Edge, or type in the composer instead.',
       )
       return
     }
 
-    const cfg = cfgRef.current
     setStatus('starting')
     try {
       vadRef.current = await createVad({
         onLevel: (level) => setMicLevel(level),
         onSpeechStart: onSpeechStart,
         onSpeechEnd: () => {
-          if (cfgRef.current.vad?.endpointing !== false) finalizeTurn()
+          if (cfgRef.current.vad?.endpointing !== false) {
+            finalizeTurn(cfgRef.current.voice?.engine === 'deepgram' ? 800 : 0)
+          }
         },
         silenceMs: cfg.vad?.silenceMs ?? 900,
         threshold: cfg.vad?.threshold ?? 0.02,
@@ -236,6 +292,10 @@ export function useLiveSession(config) {
 
     sessionOnRef.current = true
     const rec = createRecognizer({
+      provider: engine,
+      stream: vadRef.current?.stream,
+      apiKey: cfg.voice?.groqKey,
+      model: cfg.voice?.whisperModel,
       lang: cfg.voice?.lang || 'en-US',
       onTranscript: ({ committed, interim: live }) => {
         committedRef.current = committed
@@ -273,13 +333,19 @@ export function useLiveSession(config) {
       setStatus('speaking')
       startSpeakingGate()
       const speech = await speakText(greeting, {
+        provider: cfg.voice?.engine === 'deepgram' ? 'deepgram' : 'browser',
+        model: cfg.voice?.dgModel,
         voiceURI: cfg.voice?.uri,
         lang: cfg.voice?.lang || 'en-US',
         rate: cfg.voice?.rate ?? 1,
         pitch: cfg.voice?.pitch ?? 1,
       })
       endSpeakingGate()
-      patchMsg(greetingMsg.id, { firstAudioMs: speech.firstAudioMs, interrupted: Boolean(speech.cancelled) })
+      patchMsg(greetingMsg.id, {
+        firstAudioMs: speech.firstAudioMs,
+        interrupted: Boolean(speech.cancelled),
+        usage: { tokens: null, ttsChars: Number(speech.chars) || 0 },
+      })
     }
     if (sessionOnRef.current) setStatus('listening')
   }, [onSpeechStart, finalizeTurn, addMsg, patchMsg, startSpeakingGate, endSpeakingGate])
@@ -314,8 +380,10 @@ export function useLiveSession(config) {
 
   // Echo-proof barge-in: while the agent's own voice is on the speakers, the
   // microphone is gated so the speaker echo does not kill replies mid-word.
+  // Whisper records only while your turn is open, so it needs the same switch.
   useEffect(() => {
     vadRef.current?.update({ bargeGate: status === 'speaking' })
+    recRef.current?.setArmed?.(status === 'listening')
   }, [status])
 
   // Hard cleanup on unmount.

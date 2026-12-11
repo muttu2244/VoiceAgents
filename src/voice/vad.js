@@ -122,6 +122,9 @@ export async function createVad({
   raf = window.requestAnimationFrame(loop)
 
   return {
+    // The microphone stream is shared with the Deepgram recognizer so the
+    // browser does not open the device twice.
+    stream,
     update(patch) {
       const wasGated = config.bargeGate
       config = { ...config, ...patch }

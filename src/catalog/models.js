@@ -1,7 +1,7 @@
-// Model catalogue data. Modeled on Sarvam's public model lineup (docs.sarvam.ai),
-// with the fields a catalogue card and detail view need, kept separate from
-// presentation so the dataset can be swapped for a real API later.
-// Prices are Sarvam's published pay-as-you-go rates in INR (ex-GST).
+// Model catalogue data. Demo lineup with the fields a catalogue card and
+// detail view need, kept separate from presentation so the dataset can be
+// swapped for a real API later.
+// Prices are sample pay-as-you-go rates in INR (ex-GST).
 
 export const CATEGORIES = [
   { id: 'llm', label: 'Conversational LLM', icon: '🧠' },
@@ -18,8 +18,8 @@ const CAT = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]))
 
 export const MODELS = [
   {
-    id: 'sarvam-105b',
-    name: 'Sarvam-105B',
+    id: 'atlas-105b',
+    name: 'Atlas-105B',
     category: 'llm',
     status: 'Live',
     input: ['Text'],
@@ -35,19 +35,19 @@ export const MODELS = [
       'Cached input tokens billed at ₹5 / 1M',
       'Works for chat, extraction, classification, and tool calling',
     ],
-    apiExample: `curl https://api.sarvam.ai/chat/completions \\
+    apiExample: `curl https://api.example.com/v1/chat/completions \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -d '{
-    "model": "sarvam-105b",
+    "model": "atlas-105b",
     "messages": [{"role": "user", "content": "Summarize this in Hindi"}]
   }'`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/sarvam-105b',
+    docs: null,
     playground: 'agent',
   },
   {
-    id: 'sarvam-105b-conversations',
-    name: 'Sarvam-M Conversations',
+    id: 'atlas-105b-chat',
+    name: 'Atlas Chat',
     category: 'llm',
     status: 'Live',
     input: ['Text'],
@@ -61,21 +61,21 @@ export const MODELS = [
     bullets: [
       'Optimized for low-latency conversation loops',
       'Handles code-mixed and romanized Indic speech transcripts',
-      'Same chat-completions interface as Sarvam-105B',
+      'Same chat-completions interface as Atlas-105B',
     ],
-    apiExample: `curl https://api.sarvam.ai/chat/completions \\
+    apiExample: `curl https://api.example.com/v1/chat/completions \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -d '{
-    "model": "sarvam-105b-conversations",
+    "model": "atlas-105b-chat",
     "messages": [{"role": "user", "content": "Namaste, account block ho gaya hai"}]
   }'`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/sarvam-105b',
+    docs: null,
     playground: 'agent',
   },
   {
-    id: 'saaras-v4',
-    name: 'Saaras v4',
+    id: 'vox-v4',
+    name: 'Vox v4',
     category: 'stt',
     status: 'Live',
     input: ['Audio', 'Text'],
@@ -91,17 +91,17 @@ export const MODELS = [
       'Covers 23 language targets including Global English',
       'Streaming-friendly for voice agents',
     ],
-    apiExample: `curl https://api.sarvam.ai/speech-to-text \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+    apiExample: `curl https://api.example.com/v1/speech-to-text \\
+  -H "Authorization: Bearer $API_KEY" \\
   -F "file=@sample.wav" \\
-  -F "model=saaras_v4" \\
+  -F "model=vox_v4" \\
   -F "mode=transcribe"`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/saaras',
+    docs: null,
     playground: 'voice',
   },
   {
-    id: 'saaras-v3',
-    name: 'Saaras v3',
+    id: 'vox-v3',
+    name: 'Vox v3',
     category: 'stt',
     status: 'Live',
     input: ['Audio', 'Text'],
@@ -111,22 +111,22 @@ export const MODELS = [
     contextShort: null,
     pricing: `${INR}0.49 / min (standard)`,
     blurb:
-      'The widely default Saaras generation: robust multilingual speech-to-text with translate and transliterate modes.',
+      'The widely default Vox generation: robust multilingual speech-to-text with translate and transliterate modes.',
     bullets: [
       'Battle-tested default until v4',
       'Same multimodal audio input as v4',
       'Ideal when v4 English tuning is not needed',
     ],
-    apiExample: `curl https://api.sarvam.ai/speech-to-text \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+    apiExample: `curl https://api.example.com/v1/speech-to-text \\
+  -H "Authorization: Bearer $API_KEY" \\
   -F "file=@sample.wav" \\
-  -F "model=saaras_v3"`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/saaras',
+  -F "model=vox_v3"`,
+    docs: null,
     playground: 'voice',
   },
   {
-    id: 'bulbul-v4-flash',
-    name: 'Bulbul v4 Flash',
+    id: 'lyra-v4-flash',
+    name: 'Lyra v4 Flash',
     category: 'tts',
     status: 'Live',
     input: ['Text'],
@@ -142,20 +142,20 @@ export const MODELS = [
       'Low latency for voice-agent flows',
       'Per-character pricing at the standard tier',
     ],
-    apiExample: `curl https://api.sarvam.ai/text-to-speech \\
+    apiExample: `curl https://api.example.com/v1/text-to-speech \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -d '{
-    "model": "bulbul_v4_flash",
+    "model": "lyra_v4_flash",
     "text": "आपका ऑर्डर शिप हो गया है",
     "speaker": "anushka"
   }'`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/bulbul',
+    docs: null,
     playground: 'voice',
   },
   {
-    id: 'bulbul-v3',
-    name: 'Bulbul v3',
+    id: 'lyra-v3',
+    name: 'Lyra v3',
     category: 'tts',
     status: 'Live',
     input: ['Text'],
@@ -165,26 +165,26 @@ export const MODELS = [
     contextShort: null,
     pricing: `${INR}3 / 1,000 characters`,
     blurb:
-      'Prior Bulbul generation with 30+ named speakers; current API default when no model is specified.',
+      'Prior Lyra generation with 30+ named speakers; current API default when no model is specified.',
     bullets: [
       '30+ named speakers, per-language coverage',
       'Same payload shape as v4 Flash',
       'Fallback voice for production apps',
     ],
-    apiExample: `curl https://api.sarvam.ai/text-to-speech \\
+    apiExample: `curl https://api.example.com/v1/text-to-speech \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -d '{
-    "model": "bulbul_v3",
+    "model": "lyra_v3",
     "text": "Namaste, aapka swagat hai",
     "speaker": "meera"
   }'`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/bulbul',
+    docs: null,
     playground: 'voice',
   },
   {
-    id: 'sarvam-translate',
-    name: 'Sarvam Translate',
+    id: 'lingo-translate',
+    name: 'Lingo Translate',
     category: 'translate',
     status: 'Live',
     input: ['Text'],
@@ -196,24 +196,24 @@ export const MODELS = [
     blurb:
       'Text translation across all major Indian languages and English with high-frequency coverage.',
     bullets: [
-      'Same 23-language grid as Saaras',
+      'Same 23-language grid as Vox',
       'Per-character pricing on self-serve plans',
       'Single POST with source and target language',
     ],
-    apiExample: `curl https://api.sarvam.ai/translate \\
+    apiExample: `curl https://api.example.com/v1/translate \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -d '{
     "input": "Where is my order?",
     "source_language_code": "en-IN",
     "target_language_code": "hi-IN"
   }'`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/saaras',
+    docs: null,
     playground: 'agent',
   },
   {
-    id: 'mayura',
-    name: 'Mayura',
+    id: 'polyglot',
+    name: 'Polyglot',
     category: 'translate',
     status: 'Live',
     input: ['Text'],
@@ -223,27 +223,27 @@ export const MODELS = [
     contextShort: null,
     pricing: `${INR}2 / 1,000 characters`,
     blurb:
-      'Translation model tuned for the ten most-served Indian languages, used alongside Saaras translate mode.',
+      'Translation model tuned for the ten most-served Indian languages, used alongside Vox translate mode.',
     bullets: [
       'Narrower but smoother language grid',
       'Pairs well with chat flows that need a translation hop',
       'Same translate endpoint family',
     ],
-    apiExample: `curl https://api.sarvam.ai/translate \\
+    apiExample: `curl https://api.example.com/v1/translate \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -d '{
     "input": "Confirm the booking",
     "source_language_code": "en-IN",
     "target_language_code": "kn-IN",
-    "model": "mayura"
+    "model": "polyglot"
   }'`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/saaras',
+    docs: null,
     playground: 'agent',
   },
   {
-    id: 'sarvam-vision',
-    name: 'Sarvam Vision',
+    id: 'lens-vision',
+    name: 'Lens Vision',
     category: 'vision',
     status: 'Live',
     input: ['Image', 'Text'],
@@ -259,21 +259,21 @@ export const MODELS = [
       'Table extraction to markdown or JSON',
       'Per-page pricing on digitization and extraction',
     ],
-    apiExample: `curl https://api.sarvam.ai/ocr \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+    apiExample: `curl https://api.example.com/v1/ocr \\
+  -H "Authorization: Bearer $API_KEY" \\
   -F "file=@invoice.jpg" \\
-  -F "model=sarvam_vision"`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/sarvam-vision',
+  -F "model=lens_vision"`,
+    docs: null,
     playground: null,
   },
   {
-    id: 'sarvam-instant-voice-cloning',
-    name: 'Sarvam Instant Voice Cloning',
+    id: 'instant-voice-cloning',
+    name: 'Instant Voice Cloning',
     category: 'clone',
     status: 'Beta',
     input: ['Audio', 'Text'],
     output: ['Audio'],
-    languages: 'Per-language availability mirrors Bulbul coverage',
+    languages: 'Per-language availability mirrors Lyra coverage',
     contextWindow: null,
     contextShort: null,
     pricing: 'Per-character TTS billing, beta pricing via contact',
@@ -281,19 +281,19 @@ export const MODELS = [
       'Build a reusable voice from a small sample, then generate speech in it through the TTS pipeline.',
     bullets: [
       'Instant cloning from short reference audio',
-      'Integrates with Bulbul speakers list',
+      'Integrates with the Lyra speakers list',
       'Beta capability pending general availability',
     ],
-    apiExample: `curl https://api.sarvam.ai/clone-voice \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+    apiExample: `curl https://api.example.com/v1/clone-voice \\
+  -H "Authorization: Bearer $API_KEY" \\
   -F "reference=@my_voice.wav" \\
   -F "name=vocalist"`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models/bulbul',
+    docs: null,
     playground: 'voice',
   },
   {
-    id: 'sarvam-1',
-    name: 'Sarvam-1',
+    id: 'atlas-1',
+    name: 'Atlas-1',
     category: 'legacy',
     status: 'Legacy',
     input: ['Text'],
@@ -309,13 +309,13 @@ export const MODELS = [
       'Hosted weights on Hugging Face',
       'Not on current hosted API line',
     ],
-    apiExample: `from transformers import AutoModelForCausalLM, AutoTokenizer\nmodel = AutoModelForCausalLM.from_pretrained("sarvamai/sarvam-1")\ntok = AutoTokenizer.from_pretrained("sarvamai/sarvam-1")`,
-    docs: 'https://huggingface.co/sarvamai/sarvam-1',
+    apiExample: `from transformers import AutoModelForCausalLM, AutoTokenizer\nmodel = AutoModelForCausalLM.from_pretrained("example/atlas-1")\ntok = AutoTokenizer.from_pretrained("example/atlas-1")`,
+    docs: null,
     playground: 'agent',
   },
   {
-    id: 'sarvam-m',
-    name: 'Sarvam-M',
+    id: 'atlas-m',
+    name: 'Atlas-M',
     category: 'legacy',
     status: 'Deprecated',
     input: ['Text'],
@@ -323,22 +323,22 @@ export const MODELS = [
     languages: '10 Indian languages + English',
     contextWindow: '≈8K tokens',
     contextShort: '8K ctx',
-    pricing: 'No longer sold; see Sarvam-105B',
+    pricing: 'No longer sold; see Atlas-105B',
     blurb:
       'Earlier flagship chat model, now marked deprecated and retired from the API in favor of the 105B line.',
     bullets: [
       'Retired from hosted API',
       'Retained here for compatibility history',
-      'Migrate chat flows to Sarvam-105B',
+      'Migrate chat flows to Atlas-105B',
     ],
-    apiExample: `curl https://api.sarvam.ai/chat/completions \\
+    apiExample: `curl https://api.example.com/v1/chat/completions \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer $SARVAM_API_KEY" \\
+  -H "Authorization: Bearer $API_KEY" \\
   -d '{
-    "model": "sarvam-m",
+    "model": "atlas-m",
     "messages": [{"role": "user", "content": "Hello"}]
   }'`,
-    docs: 'https://docs.sarvam.ai/api/getting-started/models',
+    docs: null,
     playground: 'agent',
   },
 ]

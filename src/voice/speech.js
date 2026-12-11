@@ -1,50 +1,33 @@
 // Speech-to-text (Web Speech API) and text-to-speech (speechSynthesis) helpers.
+// An optional Deepgram engine sits behind the same functions, so callers pass
+// `provider: 'deepgram'` and nothing else changes.
 
-/* ----------------------------------------------------------- speech log */
-// A tiny ring buffer of what was actually handed to the speech engine and
-// what happened to it. Without this it is impossible to tell whether a reply
-// was cut before speech (brain) or during it (synthesis / barge-in).
-const LOG_LIMIT = 40
-let logEntries = []
-const logSubs = new Set()
+import {
+  cancelDeepgramSpeech,
+  createDeepgramRecognizer,
+  deepgramConfigured,
+  deepgramSpeak,
+  deepgramSpeaking,
+} from './deepgram.js'
+import { createWhisperRecognizer, whisperConfigured, whisperSupported } from './whisper.js'
+import { logPush, snippet, splitSentences } from './speechShared.js'
 
-function logPush(kind, detail) {
-  const entry = { t: Date.now(), kind, detail }
-  logEntries = [...logEntries.slice(-(LOG_LIMIT - 1)), entry]
-  logSubs.forEach((cb) => {
-    try {
-      cb(entry)
-    } catch {
-      /* a broken subscriber must not stop speech */
-    }
-  })
-}
-
-/** Recent speech events, oldest first. */
-export function speechLog() {
-  return logEntries
-}
-
-export function onSpeechLog(cb) {
-  logSubs.add(cb)
-  return () => logSubs.delete(cb)
-}
-
-function snippet(text, max = 70) {
-  const clean = String(text).replace(/\s+/g, ' ').trim()
-  return clean.length > max ? `${clean.slice(0, max)}…` : clean
-}
+export { onSpeechLog, speechLog } from './speechShared.js'
 
 const SpeechRecognitionCtor =
   typeof window !== 'undefined'
     ? window.SpeechRecognition || window.webkitSpeechRecognition
     : undefined
 
-export function sttSupported() {
+export function sttSupported(provider = 'browser', apiKey) {
+  if (provider === 'deepgram') return deepgramConfigured()
+  if (provider === 'whisper') return whisperConfigured(apiKey) && whisperSupported()
   return Boolean(SpeechRecognitionCtor)
 }
 
-export function ttsSupported() {
+export function ttsSupported(provider = 'browser') {
+  if (provider === 'deepgram') return deepgramConfigured()
+  // Whisper is speech-to-text only; its replies use the browser voice.
   return typeof window !== 'undefined' && 'speechSynthesis' in window
 }
 
@@ -67,7 +50,10 @@ export function onVoicesChanged(cb) {
  * Emits `onTranscript({ committed, interim })` where `committed` is the text
  * finalized since the last reset() and `interim` is the in-flight hypothesis.
  */
-export function createRecognizer({ lang, onTranscript, onEnd, onError }) {
+export function createRecognizer({ provider = 'browser', ...options }) {
+  if (provider === 'deepgram') return createDeepgramRecognizer(options)
+  if (provider === 'whisper') return createWhisperRecognizer(options)
+  const { lang, onTranscript, onEnd, onError } = options
   if (!SpeechRecognitionCtor) return null
   const rec = new SpeechRecognitionCtor()
   rec.lang = lang
@@ -132,37 +118,17 @@ export function createRecognizer({ lang, onTranscript, onEnd, onError }) {
   }
 }
 
-function splitSentences(text) {
-  const clean = String(text).replace(/\s+/g, ' ').trim()
-  if (!clean) return []
-  const parts = clean.match(/[^.!?…]+[.!?…]*/g) || [clean]
-  const out = []
-  for (const part of parts) {
-    let rest = part.trim()
-    if (!rest) continue
-    // Chunk long sentences so no speech engine drops the tail.
-    while (rest.length > 240) {
-      let cut = rest.lastIndexOf(',', 240)
-      if (cut < 80) cut = rest.lastIndexOf(' ', 240)
-      if (cut < 80) cut = 240
-      out.push(rest.slice(0, cut + 1).trim())
-      rest = rest.slice(cut + 1).trim()
-    }
-    if (rest) out.push(rest)
-  }
-  return out
-}
-
 // Handle for the utterance currently being spoken; lets barge-in cancel it
 // and still settle the caller's promise.
 let activeHandle = null
 
 export function isSpeaking() {
-  return Boolean(activeHandle)
+  return Boolean(activeHandle) || deepgramSpeaking()
 }
 
 /** Cancels in-flight speech (barge-in / session end). Always settles the promise. */
 export function cancelSpeech(reason = 'cancelled') {
+  cancelDeepgramSpeech(reason)
   if (!ttsSupported()) return
   const handle = activeHandle
   if (handle) {
@@ -182,7 +148,9 @@ export function cancelSpeech(reason = 'cancelled') {
  * Speaks text sentence by sentence so long replies never stall.
  * Resolves { firstAudioMs, completed, cancelled, skipped }.
  */
-export function speakText(text, { voiceURI, lang, rate, pitch, onState } = {}) {
+export function speakText(text, { provider = 'browser', ...options } = {}) {
+  if (provider === 'deepgram') return deepgramSpeak(text, options)
+  const { voiceURI, lang, rate, pitch, onState } = options
   const parts = splitSentences(text)
   if (!ttsSupported() || parts.length === 0) {
     return Promise.resolve({

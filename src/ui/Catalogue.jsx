@@ -39,9 +39,11 @@ function Card({ model, onDetails, onTry }) {
             Open in playground →
           </button>
         ) : (
-          <a className="btn ghost" href={model.docs} target="_blank" rel="noreferrer">
-            Docs ↗
-          </a>
+          model.docs && (
+            <a className="btn ghost" href={model.docs} target="_blank" rel="noreferrer">
+              Docs ↗
+            </a>
+          )
         )}
       </footer>
     </article>
@@ -64,7 +66,7 @@ function Drawer({ model, onClose, onTry }) {
         <p className="card-blurb">{model.blurb}</p>
         <table className="spec">
           <tbody>
-            <tr><th>Provider</th><td>Sarvam AI</td></tr>
+            <tr><th>Provider</th><td>Agentplay Labs (demo data)</td></tr>
             <tr><th>Category</th><td>{cat.label}</td></tr>
             <tr><th>Input</th><td>{model.input.join(', ')}</td></tr>
             <tr><th>Output</th><td>{model.output.join(', ')}</td></tr>
@@ -76,7 +78,7 @@ function Drawer({ model, onClose, onTry }) {
               <th>Price (pay-as-you-go)</th>
               <td>
                 {model.pricing}
-                <span className="hint"> — from docs.sarvam.ai, INR ex-GST</span>
+                <span className="hint"> — sample rates, INR ex-GST</span>
               </td>
             </tr>
           </tbody>
@@ -90,9 +92,11 @@ function Drawer({ model, onClose, onTry }) {
         <h4>Quickstart</h4>
         <pre className="code">{model.apiExample}</pre>
         <footer className="drawer-actions">
-          <a className="btn ghost" href={model.docs} target="_blank" rel="noreferrer">
-            Documentation ↗
-          </a>
+          {model.docs && (
+            <a className="btn ghost" href={model.docs} target="_blank" rel="noreferrer">
+              Documentation ↗
+            </a>
+          )}
           {playable && (
             <button type="button" className="btn primary" onClick={() => { onClose(); onTry(model) }}>
               Open in playground →
@@ -139,7 +143,7 @@ export default function Catalogue({ onOpenPlayground }) {
           className="field search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder='Search models — try "saaras" or "hindi"'
+          placeholder='Search models — try "voice" or "hindi"'
         />
         <div className="chips">
           <button

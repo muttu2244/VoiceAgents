@@ -31,6 +31,16 @@ export async function respondRemote({ messages, persona, config }) {
   }
   if (tools.length) payload.tools = tools.map(toOpenAITool)
 
+  // Providers report spend on every chat/completions call. Tool rounds make
+  // several calls per turn, so the counts are added up for the whole turn.
+  const usage = { prompt: 0, completion: 0, total: 0 }
+  const addUsage = (u) => {
+    if (!u) return
+    usage.prompt += Number(u.prompt_tokens) || 0
+    usage.completion += Number(u.completion_tokens) || 0
+    usage.total += Number(u.total_tokens) || (Number(u.prompt_tokens) || 0) + (Number(u.completion_tokens) || 0)
+  }
+
   let responseText = ''
   let usedTool = null
   let toolResults = []
@@ -46,6 +56,7 @@ export async function respondRemote({ messages, persona, config }) {
       throw new Error(`API error ${res.status}: ${body.slice(0, 180) || res.statusText}`)
     }
     const data = await res.json()
+    addUsage(data.usage)
     const msg = data.choices?.[0]?.message
     if (!msg) throw new Error('API returned no assistant message.')
 
@@ -55,7 +66,11 @@ export async function respondRemote({ messages, persona, config }) {
       return {
         text: responseText,
         tool: usedTool,
-        meta: { brain: 'api', thinkingMs: Math.round(performance.now() - t0) },
+        meta: {
+          brain: 'api',
+          thinkingMs: Math.round(performance.now() - t0),
+          usage: usage.total ? usage : null,
+        },
       }
     }
 
@@ -83,6 +98,11 @@ export async function respondRemote({ messages, persona, config }) {
   return {
     text: responseText || 'I still have no answer — the tool loop kept going.',
     tool: usedTool,
-    meta: { brain: 'api', thinkingMs: Math.round(performance.now() - t0), toolResults },
+    meta: {
+      brain: 'api',
+      thinkingMs: Math.round(performance.now() - t0),
+      usage: usage.total ? usage : null,
+      toolResults,
+    },
   }
 }

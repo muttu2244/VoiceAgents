@@ -3,6 +3,8 @@ import { PRESETS, getPersona } from '../presets.js'
 import { useLiveSession } from '../session/useLiveSession.js'
 import { TOOLS, TOOL_MAP } from '../agent/tools.js'
 import { onVoicesChanged, ttsVoices, speakText, speechLog, onSpeechLog } from '../voice/speech.js'
+import { DEEPGRAM_VOICES, deepgramConfigured } from '../voice/deepgram.js'
+import { WHISPER_MODELS, DEFAULT_WHISPER_MODEL, whisperConfigured } from '../voice/whisper.js'
 import { getModel, categoryInfo } from '../catalog/models.js'
 
 function Chip({ tone = 'default', children }) {
@@ -23,7 +25,6 @@ const TOOL_LABELS = {
 }
 
 const API_PRESETS = [
-  { label: 'Sarvam', baseUrl: 'https://api.sarvam.ai/v1', model: 'sarvam-105b-conversations' },
   { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   { label: 'Groq', baseUrl: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
   { label: 'Ollama (local)', baseUrl: 'http://localhost:11434/v1', model: 'llama3.1' },
@@ -40,6 +41,10 @@ export default function Playground({ modelId, onBrowseCatalogue }) {
     model: localStorage.getItem('pg.model') || 'gpt-4o-mini',
   }))
   const [voice, setVoice] = useState({
+    engine: localStorage.getItem('pg.engine') || 'browser',
+    dgModel: localStorage.getItem('pg.dgModel') || 'aura-2-thalia-en',
+    whisperModel: localStorage.getItem('pg.whisperModel') || DEFAULT_WHISPER_MODEL,
+    groqKey: localStorage.getItem('pg.groqKey') || '',
     uri: '',
     lang: 'en-US',
     rate: 1,
@@ -77,6 +82,8 @@ export default function Playground({ modelId, onBrowseCatalogue }) {
     speakText(
       'This is the voice you picked. If you hear both sentences in full, speech output is working and any reply that stops early is being cancelled by barge-in rather than by the browser.',
       {
+        provider: voice.engine,
+        model: voice.dgModel,
         voiceURI: voice.uri,
         lang: voice.lang,
         rate: voice.rate,
@@ -95,6 +102,13 @@ export default function Playground({ modelId, onBrowseCatalogue }) {
     localStorage.setItem('pg.searchProvider', search.provider)
     localStorage.setItem('pg.searchKey', search.apiKey)
   }, [search])
+
+  useEffect(() => {
+    localStorage.setItem('pg.engine', voice.engine)
+    localStorage.setItem('pg.dgModel', voice.dgModel)
+    localStorage.setItem('pg.whisperModel', voice.whisperModel)
+    localStorage.setItem('pg.groqKey', voice.groqKey)
+  }, [voice.engine, voice.dgModel, voice.whisperModel, voice.groqKey])
 
   const appliedRef = useRef(null)
   useEffect(() => {
@@ -205,27 +219,99 @@ export default function Playground({ modelId, onBrowseCatalogue }) {
               className="field"
               value={api.model}
               onChange={(e) => setApi({ ...api, model: e.target.value })}
-              placeholder="Model name (e.g. sarvam-105b-conversations)"
+              placeholder="Model name (e.g. gpt-4o-mini)"
             />
           </div>
         )}
 
         <h3 className="panel-title">Voice</h3>
-        <select
-          className="field"
-          value={voice.uri}
-          onChange={(e) => {
-            const v = pickerVoices.find((x) => x.voiceURI === e.target.value)
-            setVoice({ ...voice, uri: e.target.value, lang: v?.lang || voice.lang })
-          }}
-        >
-          <option value="">Default browser voice</option>
-          {pickerVoices.map((v) => (
-            <option key={v.voiceURI} value={v.voiceURI}>
-              {v.name} ({v.lang})
-            </option>
-          ))}
-        </select>
+        <div className="seg">
+          <button
+            type="button"
+            className={voice.engine === 'browser' ? 'seg-btn on' : 'seg-btn'}
+            onClick={() => setVoice({ ...voice, engine: 'browser' })}
+          >
+            Browser speech
+          </button>
+          <button
+            type="button"
+            className={voice.engine === 'deepgram' ? 'seg-btn on' : 'seg-btn'}
+            onClick={() => setVoice({ ...voice, engine: 'deepgram' })}
+          >
+            Deepgram
+          </button>
+          <button
+            type="button"
+            className={voice.engine === 'whisper' ? 'seg-btn on' : 'seg-btn'}
+            onClick={() => setVoice({ ...voice, engine: 'whisper' })}
+          >
+            Groq Whisper
+          </button>
+        </div>
+        {voice.engine === 'deepgram' ? (
+          <>
+            <p className="hint">
+              {deepgramConfigured()
+                ? 'Deepgram key found. Speech-to-text uses nova-3, and text-to-speech uses an Aura voice.'
+                : 'No Deepgram key found. Add VITE_DEEPGRAM_API_KEY to .env, then restart the dev server.'}
+            </p>
+            <label className="field-label" htmlFor="dgModel">
+              Deepgram voice
+            </label>
+            <select
+              id="dgModel"
+              className="field"
+              value={voice.dgModel}
+              onChange={(e) => setVoice({ ...voice, dgModel: e.target.value })}
+            >
+              {DEEPGRAM_VOICES.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+            <p className="hint">
+              Rate and pitch apply to the browser engine only. Deepgram voices are fixed.
+            </p>
+          </>
+        ) : (
+          <>
+            {voice.engine === 'whisper' && (
+              <>
+                <p className="hint">
+                  {whisperConfigured(voice.groqKey)
+                    ? 'Groq key found. Whisper hears one turn at a time, so the reply starts after a short pause.'
+                    : 'No Groq key found. Paste a Groq key below, or add VITE_GROQ_API_KEY to .env and restart the dev server.'}
+                </p>
+                <label className="field-label" htmlFor="whisperModel">
+                  Whisper model
+                </label>
+                <select
+                  id="whisperModel"
+                  className="field"
+                  value={voice.whisperModel}
+                  onChange={(e) => setVoice({ ...voice, whisperModel: e.target.value })}
+                >
+                  {WHISPER_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  className="field"
+                  type="password"
+                  value={voice.groqKey}
+                  onChange={(e) => setVoice({ ...voice, groqKey: e.target.value })}
+                  placeholder="Groq API key — stored only in this browser"
+                  autoComplete="off"
+                />
+                <p className="hint">
+                  Whisper does speech-to-text only. Replies use the browser voice, so rate and pitch
+                  still apply.
+                </p>
+              </>
+            )}
         <label className="slider-row">
           Rate <output>{voice.rate.toFixed(2)}</output>
           <input
@@ -248,6 +334,8 @@ export default function Playground({ modelId, onBrowseCatalogue }) {
             onChange={(e) => setVoice({ ...voice, pitch: Number(e.target.value) })}
           />
         </label>
+          </>
+        )}
         <button type="button" className="btn small" onClick={testVoice}>
           Test this voice
         </button>
@@ -401,11 +489,29 @@ export default function Playground({ modelId, onBrowseCatalogue }) {
                 {m.meta?.interrupted && <Chip tone="warn">interrupted</Chip>}
               </header>
               <p>{m.text}</p>
-              {m.role === 'agent' && !m.meta?.pending && m.meta?.totalMs != null && (
+              {m.role === 'agent' && !m.meta?.pending && (
                 <footer className="bubble-meta">
                   {m.meta.thinkingMs != null && <span>think {msLabel(m.meta.thinkingMs)}</span>}
                   {m.meta.firstAudioMs != null && <span>first audio {msLabel(m.meta.firstAudioMs)}</span>}
-                  <span>total {msLabel(m.meta.totalMs)}</span>
+                  {m.meta.totalMs != null && <span>total {msLabel(m.meta.totalMs)}</span>}
+                  {m.meta?.usage?.tokens && (
+                    <span title="Tokens billed by the API provider for this turn">
+                      tokens {m.meta.usage.tokens.prompt} in / {m.meta.usage.tokens.completion} out
+                    </span>
+                  )}
+                  {m.meta?.usage?.ttsChars > 0 && (
+                    <span title="Characters sent to Deepgram Aura text-to-speech">
+                      Deepgram speech {m.meta.usage.ttsChars} chars
+                    </span>
+                  )}
+                </footer>
+              )}
+              {m.role === 'user' && m.meta?.usage?.sttSeconds > 0 && (
+                <footer className="bubble-meta">
+                  <span title="Audio sent to the speech-to-text service">
+                    {m.meta.usage.sttLabel || 'Deepgram'} heard{' '}
+                    {m.meta.usage.sttSeconds.toFixed(1)}s
+                  </span>
                 </footer>
               )}
             </article>
